@@ -1,0 +1,36 @@
+name: Build Super Football APK
+on:
+  push:
+    paths:
+      - 'SuperFootball2027-APK-project.zip'
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract project archive
+        run: |
+          test -f SuperFootball2027-APK-project.zip
+          mkdir -p /tmp/superfootball
+          unzip -q SuperFootball2027-APK-project.zip -d /tmp/superfootball
+          cp -a /tmp/superfootball/. .
+          rm SuperFootball2027-APK-project.zip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install dependencies
+        run: npm ci
+      - name: Sync Capacitor
+        run: npx cap sync android
+      - name: Build debug APK
+        run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SuperFootball2027-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
